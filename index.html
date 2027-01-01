@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Часы вахты">
+<meta name="application-name" content="Часы вахты">
 <meta name="theme-color" content="#0f172a">
 <title>Часы вахтовика</title>
+<link id="faviconLink" rel="icon" type="image/png">
+<link id="appleIconLink" rel="apple-touch-icon" sizes="180x180">
+<link id="manifestLink" rel="manifest">
 <style>
 :root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #10b981; --blue: #6366f1; --orange: #f59e0b; --text: #f8fafc; --muted: #94a3b8; --border: #334155; }
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -61,6 +66,8 @@ input, select { width: 100%; background: #0f172a; border: 1px solid var(--border
 .btn-green { width: 100%; background: var(--green); color: #0f172a; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 6px; }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
+.icon-preview-box { display: flex; align-items: center; gap: 14px; background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
+.icon-preview-box img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.5); }
 </style>
 </head>
 <body>
@@ -188,6 +195,17 @@ input, select { width: 100%; background: #0f172a; border: 1px solid var(--border
 </div>
 
 <div id="tab-settings" class="tab-content">
+    <div class="card">
+        <div class="card-title">Иконка приложения на экран телефона</div>
+        <div class="icon-preview-box">
+            <img id="iconPreviewImg" alt="Иконка Часы вахтовика">
+            <div style="font-size: 12px; color: var(--muted); line-height: 1.4;">
+                <strong style="color: var(--text); font-size: 14px;">Часы вахтовика</strong><br>
+                Нажмите в браузере <strong>«Поделиться ➔ На экран Домой»</strong> (iPhone) или <strong>«⋮ ➔ На главный экран»</strong> (Android), чтобы установить с этой иконкой.
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-title">График вахты и длительность смены</div>
         <div class="preset-btns">
@@ -335,6 +353,137 @@ input, select { width: 100%; background: #0f172a; border: 1px solid var(--border
 </div>
 
 <script>
+// Генерация фирменной иконки (каска вахтовика + золотой циферблат) в высоком разрешении для iPhone и Android
+function generateAppIcons() {
+    try {
+        var canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        var ctx = canvas.getContext('2d');
+
+        // Темно-синий металлический фон с градиентом
+        var bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
+        bgGrad.addColorStop(0, '#0f172a');
+        bgGrad.addColorStop(0.5, '#1e293b');
+        bgGrad.addColorStop(1, '#090d16');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Внешнее неоново-голубое кольцо прогресса
+        ctx.beginPath();
+        ctx.arc(256, 268, 196, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.lineWidth = 22;
+        ctx.stroke();
+
+        // Активная дуга прогресса (градиент голубой -> изумрудный)
+        var arcGrad = ctx.createLinearGradient(60, 100, 450, 420);
+        arcGrad.addColorStop(0, '#38bdf8');
+        arcGrad.addColorStop(1, '#10b981');
+        ctx.beginPath();
+        ctx.arc(256, 268, 196, -Math.PI * 0.5, Math.PI * 1.15);
+        ctx.strokeStyle = arcGrad;
+        ctx.lineWidth = 22;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Внутренний циферблат
+        ctx.beginPath();
+        ctx.arc(256, 268, 158, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#334155';
+        ctx.stroke();
+
+        // Риски часов
+        for (var i = 0; i < 12; i++) {
+            var angle = (i * Math.PI) / 6;
+            var r1 = (i % 3 === 0) ? 126 : 136;
+            var r2 = 148;
+            ctx.beginPath();
+            ctx.moveTo(256 + Math.cos(angle) * r1, 268 + Math.sin(angle) * r1);
+            ctx.lineTo(256 + Math.cos(angle) * r2, 268 + Math.sin(angle) * r2);
+            ctx.strokeStyle = (i % 3 === 0) ? '#38bdf8' : '#64748b';
+            ctx.lineWidth = (i % 3 === 0) ? 7 : 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+        }
+
+        // Стрелки часов (показывают 10:10)
+        // Часовая стрелка
+        ctx.beginPath();
+        ctx.moveTo(256, 268);
+        ctx.lineTo(256 - 68, 268 - 44);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Минутная стрелка
+        ctx.beginPath();
+        ctx.moveTo(256, 268);
+        ctx.lineTo(256 + 88, 268 - 58);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Оранжевая окантовка вахтовой каски наверху циферблата
+        var helmetGrad = ctx.createLinearGradient(160, 45, 350, 130);
+        helmetGrad.addColorStop(0, '#fbbf24');
+        helmetGrad.addColorStop(1, '#d97706');
+        ctx.fillStyle = helmetGrad;
+        ctx.beginPath();
+        ctx.arc(256, 118, 76, Math.PI, 0, false);
+        ctx.lineTo(346, 128);
+        ctx.quadraticCurveTo(256, 138, 166, 128);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ребро жесткости на каске
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.roundRect(246, 40, 20, 74, 8);
+        ctx.fill();
+
+        // Значок рубля в нижней части циферблата
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 54px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('₽', 256, 352);
+
+        // Центральный пин стрелок
+        ctx.beginPath();
+        ctx.arc(256, 268, 13, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+
+        var dataUrl = canvas.toDataURL('image/png');
+        document.getElementById('faviconLink').href = dataUrl;
+        document.getElementById('appleIconLink').href = dataUrl;
+        var preview = document.getElementById('iconPreviewImg');
+        if (preview) preview.src = dataUrl;
+
+        // Динамический Web App Manifest для Android (установка с красивой иконкой и именем)
+        var manifest = {
+            name: 'Часы вахтовика',
+            short_name: 'Часы вахты',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#0f172a',
+            theme_color: '#0f172a',
+            icons: [
+                { src: dataUrl, sizes: '192x192', type: 'image/png' },
+                { src: dataUrl, sizes: '512x512', type: 'image/png' }
+            ]
+        };
+        var manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
+    } catch (e) {}
+}
+
 var defaultState = {
     startDate: '2026-12-19',
     endDate: '2027-02-19',
@@ -404,6 +553,7 @@ function setShiftHours(hours) {
 }
 
 function initApp() {
+    generateAppIcons();
     document.getElementById('startDateInput').value = state.startDate;
     document.getElementById('endDateInput').value = state.endDate;
     document.getElementById('calcMethodInput').value = state.calcMethod || 'excel_30';
