@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>Часы вахтовика</title>
+<style>
+:root { --bg: #0f172a; --card: #1e293b; --accent: #38bdf8; --green: #10b981; --blue: #6366f1; --orange: #f59e0b; --text: #f8fafc; --muted: #94a3b8; --border: #334155; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 95px; }
+.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.header h1 { font-size: 22px; font-weight: 700; }
+.badge { background: rgba(56, 189, 248, 0.15); color: var(--accent); padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); }
+.card-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+.progress-wrap { background: #0f172a; height: 14px; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+.progress-bar { background: linear-gradient(90deg, var(--accent), var(--green)); height: 100%; width: 0%; transition: width 0.3s; }
+.progress-stats { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.money-big { font-size: 28px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+.money-sub { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+.clickable-row { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.arrow { font-size: 15px; color: var(--accent); font-weight: 600; }
+.timer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.timer-box { background: rgba(15, 23, 42, 0.6); padding: 10px; border-radius: 12px; }
+.timer-box h4 { font-size: 12px; color: var(--accent); margin-bottom: 6px; }
+.stat-line { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; font-variant-numeric: tabular-nums; }
+.stat-line span:last-child { font-weight: 600; }
+.input-group { margin-bottom: 12px; }
+.input-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+input, select { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 10px; font-size: 15px; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.preset-btns { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.preset-btn { background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.preset-btn.active { background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.preset-btn.orange { border-color: rgba(245, 158, 11, 0.5); color: var(--orange); }
+.preset-btn.green { border-color: rgba(16, 185, 129, 0.5); color: var(--green); }
+.preset-btn.blue { border-color: rgba(99, 102, 241, 0.6); color: #a5b4fc; }
+.legend { display: flex; gap: 10px; font-size: 11px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; }
+.days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day-cell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 8px; font-size: 11px; cursor: pointer; user-select: none; padding: 2px; }
+.day-cell.night { background: rgba(99, 102, 241, 0.2); border-color: rgba(99, 102, 241, 0.6); color: #a5b4fc; }
+.day-cell.off { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4); color: var(--orange); text-decoration: line-through; }
+.day-cell .dow { font-size: 8px; opacity: 0.75; text-transform: uppercase; }
+.day-cell .lbl { font-size: 9px; opacity: 0.9; }
+.toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent); flex-shrink: 0; margin-left: 12px; }
+.nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0 22px; z-index: 100; }
+.nav-item { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; background: none; border: none; }
+.nav-item.active { color: var(--accent); font-weight: 700; }
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; padding: 16px; overflow-y: auto; }
+.modal-content { background: var(--card); border-radius: 16px; padding: 20px; max-width: 500px; margin: 20px auto; border: 1px solid var(--border); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.close-btn { background: none; border: none; color: var(--text); font-size: 26px; cursor: pointer; }
+.history-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.btn-primary { width: 100%; background: var(--accent); color: #0f172a; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 10px; }
+.btn-green { width: 100%; background: var(--green); color: #0f172a; border: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 6px; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>⏱ Часы вахтовика</h1>
+    <span class="badge" id="statusBadge">На вахте</span>
+</div>
+
+<div id="tab-home" class="tab-content active">
+    <div class="card">
+        <div class="card-title">
+            <span id="earnedTitleLabel">Заработано на сегодня</span>
+            <span id="shiftsSummary">62 дн. / 0 ноч.</span>
+        </div>
+        <div class="money-big" id="earnedNow">0.00 ₽</div>
+        <div class="money-sub">
+            Прогноз за вахту (на руки): <strong id="earnedTotal" style="color: var(--text);">0 ₽</strong><br>
+            <span id="hourlyRateInfo" style="color: var(--green); font-size: 12px;">Ставка: 0 ₽/час • Смена 11 ч. (0 ₽/смена)</span><br>
+            <span id="grossPayInfo" style="color: var(--muted); font-size: 12px;">До вычета налога: 0 ₽</span><br>
+            <span id="northBonusInfo" style="color: var(--accent); font-size: 12px;">Северный множитель: ×1.00</span>
+        </div>
+        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <div style="display: flex; gap: 4px;">
+                <button class="preset-btn" id="quick-h-10" onclick="setShiftHours(10)">10ч</button>
+                <button class="preset-btn" id="quick-h-11" onclick="setShiftHours(11)">11ч</button>
+                <button class="preset-btn" id="quick-h-12" onclick="setShiftHours(12)">12ч</button>
+            </div>
+            <button class="preset-btn blue" id="quickToggleShiftBtn" onclick="toggleAllDayNight()">☀️ День ⇄ 🌙 Ночь</button>
+        </div>
+    </div>
+
+    <div class="card clickable-row" id="widget-year" onclick="openYearModal()">
+        <div>
+            <div class="card-title" style="margin-bottom: 2px;">Доход с начала года</div>
+            <div style="font-size: 20px; font-weight: 700; color: var(--accent);" id="yearTotalDisplay">0 ₽</div>
+        </div>
+        <div class="arrow">Подробнее ➔</div>
+    </div>
+
+    <div class="card" id="widget-progress">
+        <div class="card-title">
+            <span>Прогресс вахты</span>
+            <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-stats">
+            <span id="dateStartLabel">19.12.2026</span>
+            <span>Всего: <strong id="totalDaysLabel">62</strong> дн. (<strong id="totalWorkHoursLabel">682</strong> раб. ч.)</span>
+            <span id="dateEndLabel">19.02.2027</span>
+        </div>
+    </div>
+
+    <div class="card" id="widget-timer">
+        <div class="card-title">Точный учет времени и рабочих часов</div>
+        <div class="timer-grid">
+            <div class="timer-box">
+                <h4>✅ Отработано</h4>
+                <div class="stat-line"><span>Раб. часов:</span><span id="pWorkHours" style="color: var(--green);">0</span></div>
+                <div class="stat-line"><span>Недель:</span><span id="pWeeks">0</span></div>
+                <div class="stat-line"><span>Дней:</span><span id="pDays">0</span></div>
+                <div class="stat-line"><span>Календ. часов:</span><span id="pHours">0</span></div>
+                <div class="stat-line"><span>Минут:</span><span id="pMins">0</span></div>
+                <div class="stat-line"><span>Секунд:</span><span id="pSecs">0</span></div>
+            </div>
+            <div class="timer-box">
+                <h4 style="color: var(--orange);">⏳ Осталось</h4>
+                <div class="stat-line"><span>Раб. часов:</span><span id="rWorkHours" style="color: var(--orange);">0</span></div>
+                <div class="stat-line"><span>Недель:</span><span id="rWeeks">0</span></div>
+                <div class="stat-line"><span>Дней:</span><span id="rDays">0</span></div>
+                <div class="stat-line"><span>Календ. часов:</span><span id="rHours">0</span></div>
+                <div class="stat-line"><span>Минут:</span><span id="rMins">0</span></div>
+                <div class="stat-line"><span>Секунд:</span><span id="rSecs">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="widget-inter">
+        <div class="card-title">
+            <span>🏠 Учет межвахты</span>
+            <span id="interShiftDates" style="color: var(--accent);">30 дн.</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <div style="font-size: 13px; color: var(--muted);">Оплата за межвахту:</div>
+                <div style="font-size: 18px; font-weight: 700; color: var(--orange);" id="interShiftPayDisplay">0 ₽</div>
+            </div>
+            <button class="preset-btn" onclick="switchTab('settings')">Изменить</button>
+        </div>
+    </div>
+</div>
+
+<div id="tab-calendar" class="tab-content">
+    <div class="card">
+        <div class="card-title">Быстрое переключение смен и выходных</div>
+        <div class="preset-btns" style="margin-bottom: 12px;">
+            <button class="preset-btn blue" onclick="toggleAllDayNight()">☀️⇄🌙 Переключить День / Ночь</button>
+            <button class="preset-btn green" onclick="setAllActiveShifts('day')">☀️ Все рабочие в День</button>
+            <button class="preset-btn blue" onclick="setAllActiveShifts('night')">🌙 Все рабочие в Ночь</button>
+        </div>
+        <div class="toggle-row" style="padding-top: 4px;">
+            <div>
+                <div>Воскресенья — неоплачиваемые выходные</div>
+                <div style="font-size: 11px; color: var(--muted);">Автоматически убирает все ВС из оплаты</div>
+            </div>
+            <input type="checkbox" id="sundayOffToggle" onchange="toggleSundays()">
+        </div>
+        <div class="preset-btns" style="margin-top: 10px; margin-bottom: 0;">
+            <button class="preset-btn orange" onclick="setAllSundays(true)">Убрать все ВС</button>
+            <button class="preset-btn green" onclick="setAllSundays(false)">Вернуть все ВС в работу</button>
+            <button class="preset-btn" onclick="resetAllShifts()">Сбросить всё на «День»</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Табель смен на вахте</div>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 10px;">Нажимайте на любой день вручную: <strong>День ➔ Ночь ➔ Выходной</strong>.</p>
+        <div class="legend">
+            <span style="color: var(--green);">🟩 Дневная (100%)</span>
+            <span style="color: #a5b4fc;">🟦 Ночная (+<span id="legendNightPct">20</span>%)</span>
+            <span style="color: var(--orange);">🟧 Выходной (0%)</span>
+        </div>
+        <div class="days-grid" id="daysGrid"></div>
+    </div>
+</div>
+
+<div id="tab-settings" class="tab-content">
+    <div class="card">
+        <div class="card-title">График вахты и длительность смены</div>
+        <div class="preset-btns">
+            <button class="preset-btn" onclick="applyPreset(15, 15)">15 / 15</button>
+            <button class="preset-btn" onclick="applyPreset(30, 30)">30 / 30</button>
+            <button class="preset-btn" onclick="applyPreset(45, 45)">45 / 45</button>
+            <button class="preset-btn" onclick="applyPreset(60, 30)">60 / 30</button>
+        </div>
+        <div class="row-2">
+            <div class="input-group">
+                <label>Дата приезда</label>
+                <input type="date" id="startDateInput" onchange="saveSettings()">
+            </div>
+            <div class="input-group">
+                <label>Дата отъезда</label>
+                <input type="date" id="endDateInput" onchange="saveSettings()">
+            </div>
+        </div>
+        <div class="input-group">
+            <label>Длительность рабочей смены (часов в день)</label>
+            <div class="preset-btns" style="margin-bottom: 0;">
+                <button class="preset-btn" id="btn-h-10" onclick="setShiftHours(10)">10 часов</button>
+                <button class="preset-btn" id="btn-h-11" onclick="setShiftHours(11)">11 часов</button>
+                <button class="preset-btn" id="btn-h-12" onclick="setShiftHours(12)">12 часов</button>
+            </div>
+        </div>
+        <div class="toggle-row" style="padding-bottom: 0;">
+            <span>Воскресенья — выходные (0 ₽)</span>
+            <input type="checkbox" id="sundayOffToggleSettings" onchange="toggleSundaysFromSettings()">
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Система оплаты, Ставка и Надбавки</div>
+        <div class="input-group">
+            <label>Способ расчета зарплаты</label>
+            <select id="calcMethodInput" onchange="togglePayModeUI(); saveSettings();">
+                <option value="excel_30">От оклада: Оклад ÷ 30 дней (как в вашем Excel)</option>
+                <option value="hourly_rate">По часовой ставке (Ставка ₽/час × часы смены)</option>
+                <option value="calendar_month">От оклада по календарным дням месяца (28/30/31)</option>
+            </select>
+        </div>
+        <div class="row-2">
+            <div class="input-group" id="salaryInputGroup">
+                <label>Оклад за 30 дней (₽)</label>
+                <input type="number" id="salaryInput" onchange="saveSettings()">
+            </div>
+            <div class="input-group" id="hourlyInputGroup" style="display: none;">
+                <label>Базовая ставка в час (₽/ч)</label>
+                <input type="number" id="hourlyRateInput" placeholder="Напр. 650" onchange="saveSettings()">
+            </div>
+            <div class="input-group">
+                <label>Налог НДФЛ (%)</label>
+                <select id="taxInput" onchange="saveSettings()">
+                    <option value="0">0% (на руки)</option>
+                    <option value="13">13% (стандарт)</option>
+                    <option value="15">15% (повышенный)</option>
+                </select>
+            </div>
+        </div>
+        <div class="row-3">
+            <div class="input-group">
+                <label>Район. коэфф. (%)</label>
+                <input type="number" id="rkInput" onchange="saveSettings()">
+            </div>
+            <div class="input-group">
+                <label>Северная (%)</label>
+                <input type="number" id="snInput" onchange="saveSettings()">
+            </div>
+            <div class="input-group">
+                <label>Ночные (%)</label>
+                <input type="number" id="nightBonusInput" onchange="saveSettings()">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Межвахта</div>
+        <div class="row-2">
+            <div class="input-group">
+                <label>Дней межвахты</label>
+                <input type="number" id="interDaysInput" onchange="saveSettings()">
+            </div>
+            <div class="input-group">
+                <label>Выплата за межвахту (₽)</label>
+                <input type="number" id="interPayInput" onchange="saveSettings()">
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Экспорт и отчетность</div>
+        <button class="btn-green" onclick="exportToCSV()">📥 Скачать отчет в Excel (.csv)</button>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Конструктор функций (Виджеты)</div>
+        <div class="toggle-row">
+            <span>⏱ Точный таймер и часы</span>
+            <input type="checkbox" id="vis-timer" onchange="toggleWidgets()">
+        </div>
+        <div class="toggle-row">
+            <span>📊 Шкала прогресса</span>
+            <input type="checkbox" id="vis-progress" onchange="toggleWidgets()">
+        </div>
+        <div class="toggle-row">
+            <span>🏠 Блок межвахты</span>
+            <input type="checkbox" id="vis-inter" onchange="toggleWidgets()">
+        </div>
+        <div class="toggle-row">
+            <span>💰 Доход за год</span>
+            <input type="checkbox" id="vis-year" onchange="toggleWidgets()">
+        </div>
+    </div>
+</div>
+
+<div id="yearModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>📊 Доход с начала года</h3>
+            <button class="close-btn" onclick="closeYearModal()">&times;</button>
+        </div>
+        <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
+            Сюда автоматически добавляется чистый заработок с текущей вахты, а ниже можно вписать прошлые выплаты за год.
+        </p>
+        <div id="yearHistoryList"></div>
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+            <div class="input-group">
+                <label>Название выплаты (напр. Межвахта / Прошлая вахта)</label>
+                <input type="text" id="newRecordTitle" placeholder="Название выплаты">
+            </div>
+            <div class="input-group">
+                <label>Сумма (₽)</label>
+                <input type="number" id="newRecordAmount" placeholder="Сумма в рублях">
+            </div>
+            <button class="btn-primary" onclick="addYearRecord()">+ Добавить в учет года</button>
+        </div>
+    </div>
+</div>
+
+<div class="nav">
+    <button class="nav-item active" id="nav-home" onclick="switchTab('home')">⏱<span>Главная</span></button>
+    <button class="nav-item" id="nav-calendar" onclick="switchTab('calendar')">📅<span>Смены</span></button>
+    <button class="nav-item" id="nav-settings" onclick="switchTab('settings')">⚙️<span>Настройки</span></button>
+</div>
+
+<script>
+var defaultState = {
+    startDate: '2026-12-19',
+    endDate: '2027-02-19',
+    salary: 230000,
+    hourlyRate: 697,
+    shiftHours: 11,
+    calcMethod: 'excel_30',
+    taxPercent: 0,
+    rkPercent: 0,
+    snPercent: 0,
+    nightPercent: 20,
+    interDays: 30,
+    interPay: 50000,
+    sundaysOff: false,
+    shiftTypes: {},
+    yearRecords: [{ id: 1, title: 'Прошлые выплаты / аванс', amount: 0 }],
+    widgets: { timer: true, progress: true, inter: true, year: true }
+};
+
+var saved = {};
+try { saved = JSON.parse(localStorage.getItem('vahta_pro_state') || '{}'); } catch(e) {}
+var state = Object.assign({}, defaultState, saved);
+state.widgets = Object.assign({}, defaultState.widgets, state.widgets || {});
+
+var dowNames = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+function saveState() {
+    try { localStorage.setItem('vahta_pro_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function formatLocalISO(d) {
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+}
+
+function daysInMonth(year, monthIndex) {
+    return new Date(year, monthIndex + 1, 0).getDate();
+}
+
+function togglePayModeUI() {
+    var mode = document.getElementById('calcMethodInput').value;
+    if (mode === 'hourly_rate') {
+        document.getElementById('salaryInputGroup').style.display = 'none';
+        document.getElementById('hourlyInputGroup').style.display = 'block';
+    } else {
+        document.getElementById('salaryInputGroup').style.display = 'block';
+        document.getElementById('hourlyInputGroup').style.display = 'none';
+    }
+}
+
+function updateHourButtonsUI() {
+    [10, 11, 12].forEach(function(h) {
+        var bSet = document.getElementById('btn-h-' + h);
+        var bQuick = document.getElementById('quick-h-' + h);
+        if (bSet) bSet.className = 'preset-btn' + (state.shiftHours === h ? ' active' : '');
+        if (bQuick) bQuick.className = 'preset-btn' + (state.shiftHours === h ? ' active' : '');
+    });
+}
+
+function setShiftHours(hours) {
+    state.shiftHours = hours;
+    updateHourButtonsUI();
+    saveState();
+    updateDashboard();
+}
+
+function initApp() {
+    document.getElementById('startDateInput').value = state.startDate;
+    document.getElementById('endDateInput').value = state.endDate;
+    document.getElementById('calcMethodInput').value = state.calcMethod || 'excel_30';
+    document.getElementById('salaryInput').value = state.salary;
+    document.getElementById('hourlyRateInput').value = state.hourlyRate || 697;
+    document.getElementById('taxInput').value = state.taxPercent;
+    document.getElementById('rkInput').value = state.rkPercent;
+    document.getElementById('snInput').value = state.snPercent;
+    document.getElementById('nightBonusInput').value = state.nightPercent;
+    document.getElementById('interDaysInput').value = state.interDays;
+    document.getElementById('interPayInput').value = state.interPay;
+    document.getElementById('vis-timer').checked = state.widgets.timer;
+    document.getElementById('vis-progress').checked = state.widgets.progress;
+    document.getElementById('vis-inter').checked = state.widgets.inter;
+    document.getElementById('vis-year').checked = state.widgets.year;
+    togglePayModeUI();
+    updateHourButtonsUI();
+    syncSundayCheckboxes();
+    applyWidgetVisibility();
+    renderCalendar();
+    updateDashboard();
+}
+
+function syncSundayCheckboxes() {
+    document.getElementById('sundayOffToggle').checked = !!state.sundaysOff;
+    document.getElementById('sundayOffToggleSettings').checked = !!state.sundaysOff;
+}
+
+function toggleSundays() {
+    setAllSundays(document.getElementById('sundayOffToggle').checked);
+}
+
+function toggleSundaysFromSettings() {
+    setAllSundays(document.getElementById('sundayOffToggleSettings').checked);
+}
+
+function setAllSundays(isOff) {
+    state.sundaysOff = isOff;
+    syncSundayCheckboxes();
+    var start = new Date(state.startDate + 'T00:00:00');
+    var end = new Date(state.endDate + 'T00:00:00');
+    if (!isNaN(start) && !isNaN(end) && end > start) {
+        var curr = new Date(start);
+        while (curr < end) {
+            if (curr.getDay() === 0) {
+                var iso = formatLocalISO(curr);
+                if (isOff) {
+                    state.shiftTypes[iso] = 'off';
+                } else if (state.shiftTypes[iso] === 'off') {
+                    delete state.shiftTypes[iso];
+                }
+            }
+            curr.setDate(curr.getDate() + 1);
+        }
+    }
+    saveState();
+    renderCalendar();
+    updateDashboard();
+}
+
+function setAllActiveShifts(targetType) {
+    var start = new Date(state.startDate + 'T00:00:00');
+    var end = new Date(state.endDate + 'T00:00:00');
+    if (isNaN(start) || isNaN(end) || end <= start) return;
+    var curr = new Date(start);
+    while (curr < end) {
+        var iso = formatLocalISO(curr);
+        var current = getEffectiveShiftType(curr, iso);
+        if (current !== 'off') {
+            if (targetType === 'day') delete state.shiftTypes[iso];
+            else state.shiftTypes[iso] = 'night';
+        }
+        curr.setDate(curr.getDate() + 1);
+    }
+    saveState();
+    renderCalendar();
+    updateDashboard();
+}
+
+function toggleAllDayNight() {
+    var start = new Date(state.startDate + 'T00:00:00');
+    var end = new Date(state.endDate + 'T00:00:00');
+    if (isNaN(start) || isNaN(end) || end <= start) return;
+    var dayCount = 0, nightCount = 0;
+    var curr = new Date(start);
+    while (curr < end) {
+        var iso = formatLocalISO(curr);
+        var t = getEffectiveShiftType(curr, iso);
+        if (t === 'day') dayCount++;
+        else if (t === 'night') nightCount++;
+        curr.setDate(curr.getDate() + 1);
+    }
+    setAllActiveShifts(dayCount >= nightCount ? 'night' : 'day');
+}
+
+function resetAllShifts() {
+    state.shiftTypes = {};
+    state.sundaysOff = false;
+    syncSundayCheckboxes();
+    saveState();
+    renderCalendar();
+    updateDashboard();
+}
+
+function saveSettings() {
+    state.startDate = document.getElementById('startDateInput').value;
+    state.endDate = document.getElementById('endDateInput').value;
+    state.calcMethod = document.getElementById('calcMethodInput').value;
+    state.salary = parseFloat(document.getElementById('salaryInput').value) || 0;
+    state.hourlyRate = parseFloat(document.getElementById('hourlyRateInput').value) || 0;
+    state.taxPercent = parseFloat(document.getElementById('taxInput').value) || 0;
+    state.rkPercent = parseFloat(document.getElementById('rkInput').value) || 0;
+    state.snPercent = parseFloat(document.getElementById('snInput').value) || 0;
+    state.nightPercent = parseFloat(document.getElementById('nightBonusInput').value) || 0;
+    state.interDays = parseInt(document.getElementById('interDaysInput').value) || 0;
+    state.interPay = parseFloat(document.getElementById('interPayInput').value) || 0;
+    if (state.sundaysOff) {
+        setAllSundays(true);
+        return;
+    }
+    saveState();
+    renderCalendar();
+    updateDashboard();
+}
+
+function applyPreset(workDays, restDays) {
+    var startStr = document.getElementById('startDateInput').value || formatLocalISO(new Date());
+    var start = new Date(startStr + 'T00:00:00');
+    var end = new Date(start);
+    end.setDate(start.getDate() + workDays);
+    document.getElementById('startDateInput').value = startStr;
+    document.getElementById('endDateInput').value = formatLocalISO(end);
+    document.getElementById('interDaysInput').value = restDays;
+    saveSettings();
+}
+
+function toggleWidgets() {
+    state.widgets.timer = document.getElementById('vis-timer').checked;
+    state.widgets.progress = document.getElementById('vis-progress').checked;
+    state.widgets.inter = document.getElementById('vis-inter').checked;
+    state.widgets.year = document.getElementById('vis-year').checked;
+    saveState();
+    applyWidgetVisibility();
+}
+
+function applyWidgetVisibility() {
+    document.getElementById('widget-timer').style.display = state.widgets.timer ? 'block' : 'none';
+    document.getElementById('widget-progress').style.display = state.widgets.progress ? 'block' : 'none';
+    document.getElementById('widget-inter').style.display = state.widgets.inter ? 'block' : 'none';
+    document.getElementById('widget-year').style.display = state.widgets.year ? 'flex' : 'none';
+}
+
+function getEffectiveShiftType(dateObj, iso) {
+    if (state.shiftTypes.hasOwnProperty(iso)) return state.shiftTypes[iso];
+    if (state.sundaysOff && dateObj.getDay() === 0) return 'off';
+    return 'day';
+}
+
+function renderCalendar() {
+    var grid = document.getElementById('daysGrid');
+    grid.innerHTML = '';
+    document.getElementById('legendNightPct').innerText = state.nightPercent;
+    var start = new Date(state.startDate + 'T00:00:00');
+    var end = new Date(state.endDate + 'T00:00:00');
+    if (isNaN(start) || isNaN(end) || end <= start) return;
+    var curr = new Date(start);
+    while (curr < end) {
+        var iso = formatLocalISO(curr);
+        var type = getEffectiveShiftType(curr, iso);
+        var dow = dowNames[curr.getDay()];
+        var cell = document.createElement('div');
+        cell.className = 'day-cell' + (type === 'night' ? ' night' : type === 'off' ? ' off' : '');
+        var label = type === 'night' ? 'ночь' : type === 'off' ? 'вых' : 'день';
+        cell.innerHTML = '<span class="dow">' + dow + '</span><strong>' + curr.getDate() + '</strong><span class="lbl">' + label + '</span>';
+        cell.onclick = (function(d, dt) { return function() { cycleShiftType(d, dt); }; })(iso, new Date(curr));
+        grid.appendChild(cell);
+        curr.setDate(curr.getDate() + 1);
+    }
+}
+
+function cycleShiftType(iso, dateObj) {
+    var current = getEffectiveShiftType(dateObj, iso);
+    if (current === 'day') state.shiftTypes[iso] = 'night';
+    else if (current === 'night') state.shiftTypes[iso] = 'off';
+    else state.shiftTypes[iso] = 'day';
+    saveState();
+    renderCalendar();
+    updateDashboard();
+}
+
+function calculateMetrics() {
+    var now = new Date();
+    var start = new Date(state.startDate + 'T00:00:00');
+    var end = new Date(state.endDate + 'T00:00:00');
+    var totalMs = Math.max(1000, end - start);
+    var totalDays = Math.max(1, Math.round(totalMs / 86400000));
+    var sHours = state.shiftHours || 11;
+
+    var northMultiplier = 1 + ((state.rkPercent + state.snPercent) / 100);
+    var nightMultiplier = 1 + (state.nightPercent / 100);
+
+    var dayShifts = 0, nightShifts = 0, offShifts = 0;
+    var shiftRows = [];
+    var grossTotal = 0;
+    var grossNow = 0;
+    var totalWorkHours = 0;
+    var workedWorkHours = 0;
+
+    var curr = new Date(start);
+    while (curr < end) {
+        var iso = formatLocalISO(curr);
+        var t = getEffectiveShiftType(curr, iso);
+        if (t === 'day') dayShifts++;
+        else if (t === 'night') nightShifts++;
+        else offShifts++;
+
+        var dayBaseRate = 0;
+        if (state.calcMethod === 'hourly_rate') {
+            dayBaseRate = state.hourlyRate * sHours * northMultiplier;
+        } else if (state.calcMethod === 'calendar_month') {
+            var denom = daysInMonth(curr.getFullYear(), curr.getMonth());
+            dayBaseRate = (state.salary / denom) * northMultiplier;
+        } else {
+            dayBaseRate = (state.salary / 30) * northMultiplier;
+        }
+
+        var shiftPay = 0;
+        var shiftH = 0;
+        if (t === 'day') { shiftPay = dayBaseRate; shiftH = sHours; }
+        else if (t === 'night') { shiftPay = dayBaseRate * nightMultiplier; shiftH = sHours; }
+
+        grossTotal += shiftPay;
+        totalWorkHours += shiftH;
+
+        var dayStartMs = curr.getTime();
+        var dayEndMs = dayStartMs + 86400000;
+        var nowMs = now.getTime();
+        if (nowMs >= dayEndMs) {
+            grossNow += shiftPay;
+            workedWorkHours += shiftH;
+        } else if (nowMs > dayStartMs) {
+            var dayFraction = (nowMs - dayStartMs) / 86400000;
+            grossNow += shiftPay * dayFraction;
+            workedWorkHours += shiftH * dayFraction;
+        }
+
+        shiftRows.push({ date: iso, dow: dowNames[curr.getDay()], type: t, hours: shiftH, grossPay: shiftPay });
+        curr.setDate(curr.getDate() + 1);
+    }
+
+    var passedMs = now - start;
+    if (passedMs < 0) passedMs = 0;
+    if (passedMs > totalMs) passedMs = totalMs;
+    var remainMs = Math.max(0, totalMs - passedMs);
+    var ratio = passedMs / totalMs;
+
+    var taxMultiplier = 1 - (state.taxPercent / 100);
+    var activeShifts = dayShifts + nightShifts;
+    var avgShiftNet = activeShifts > 0 ? (grossTotal * taxMultiplier) / activeShifts : 0;
+    var avgHourNet = totalWorkHours > 0 ? (grossTotal * taxMultiplier) / totalWorkHours : 0;
+
+    return {
+        now: now, start: start, end: end, totalDays: totalDays, passedMs: passedMs, remainMs: remainMs, ratio: ratio,
+        dayShifts: dayShifts, nightShifts: nightShifts, offShifts: offShifts, shiftRows: shiftRows,
+        northMultiplier: northMultiplier, totalWorkHours: totalWorkHours, workedWorkHours: workedWorkHours,
+        remainWorkHours: Math.max(0, totalWorkHours - workedWorkHours),
+        avgShiftNet: avgShiftNet, avgHourNet: avgHourNet,
+        grossTotal: grossTotal, grossNow: grossNow, netTotal: grossTotal * taxMultiplier, netNow: grossNow * taxMultiplier
+    };
+}
+
+function updateDashboard() {
+    var m = calculateMetrics();
+    var badge = document.getElementById('statusBadge');
+    if (m.now < m.start) badge.innerText = 'Ожидание заезда';
+    else if (m.now >= m.end) badge.innerText = 'Вахта завершена';
+    else badge.innerText = 'На вахте';
+
+    var quickBtn = document.getElementById('quickToggleShiftBtn');
+    if (quickBtn) {
+        quickBtn.innerText = m.nightShifts > m.dayShifts ? '🌙 Ночь ➔ ☀️ День' : '☀️ День ➔ 🌙 Ночь';
+    }
+
+    var pSecs = m.passedMs / 1000, pMins = pSecs / 60, pHours = pMins / 60, pDays = pHours / 24, pWeeks = pDays / 7;
+    var rSecs = m.remainMs / 1000, rMins = rSecs / 60, rHours = rMins / 60, rDays = rHours / 24, rWeeks = rDays / 7;
+
+    document.getElementById('earnedTitleLabel').innerText = state.taxPercent > 0 ? 'Заработано на сегодня (-' + state.taxPercent + '%)' : 'Заработано на сегодня';
+    document.getElementById('earnedNow').innerText = m.netNow.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₽';
+    document.getElementById('earnedTotal').innerText = Math.round(m.netTotal).toLocaleString('ru-RU') + ' ₽';
+
+    document.getElementById('hourlyRateInfo').innerText = 'Ставка: ' + m.avgHourNet.toFixed(2) + ' ₽/ч • Смена ' + state.shiftHours + ' ч. (' + Math.round(m.avgShiftNet).toLocaleString('ru-RU') + ' ₽/смена)';
+
+    var grossEl = document.getElementById('grossPayInfo');
+    if (state.taxPercent > 0) {
+        grossEl.style.display = 'inline';
+        grossEl.innerText = 'До вычета НДФЛ: ' + Math.round(m.grossTotal).toLocaleString('ru-RU') + ' ₽';
+    } else {
+        grossEl.style.display = 'none';
+    }
+
+    document.getElementById('shiftsSummary').innerText = m.dayShifts + ' дн. / ' + m.nightShifts + ' ноч. / ' + m.offShifts + ' вых.';
+    document.getElementById('northBonusInfo').innerText = 'Северный множитель: ×' + m.northMultiplier.toFixed(2) + ' (РК ' + state.rkPercent + '% + СН ' + state.snPercent + '%)';
+    document.getElementById('progressPercent').innerText = (m.ratio * 100).toFixed(1) + '%';
+    document.getElementById('progressBar').style.width = (m.ratio * 100) + '%';
+    document.getElementById('totalDaysLabel').innerText = m.totalDays;
+    document.getElementById('totalWorkHoursLabel').innerText = Math.round(m.totalWorkHours);
+    document.getElementById('dateStartLabel').innerText = state.startDate.split('-').reverse().join('.');
+    document.getElementById('dateEndLabel').innerText = state.endDate.split('-').reverse().join('.');
+
+    document.getElementById('pWorkHours').innerText = m.workedWorkHours.toFixed(1) + ' ч';
+    document.getElementById('pWeeks').innerText = pWeeks.toFixed(2);
+    document.getElementById('pDays').innerText = pDays.toFixed(2);
+    document.getElementById('pHours').innerText = pHours.toFixed(1);
+    document.getElementById('pMins').innerText = Math.floor(pMins).toLocaleString('ru-RU');
+    document.getElementById('pSecs').innerText = Math.floor(pSecs).toLocaleString('ru-RU');
+
+    document.getElementById('rWorkHours').innerText = m.remainWorkHours.toFixed(1) + ' ч';
+    document.getElementById('rWeeks').innerText = rWeeks.toFixed(2);
+    document.getElementById('rDays').innerText = rDays.toFixed(2);
+    document.getElementById('rHours').innerText = rHours.toFixed(1);
+    document.getElementById('rMins').innerText = Math.floor(rMins).toLocaleString('ru-RU');
+    document.getElementById('rSecs').innerText = Math.floor(rSecs).toLocaleString('ru-RU');
+
+    document.getElementById('interShiftDates').innerText = state.interDays + ' дн.';
+    document.getElementById('interShiftPayDisplay').innerText = state.interPay.toLocaleString('ru-RU') + ' ₽';
+
+    var manualSum = state.yearRecords.reduce(function(acc, item) { return acc + item.amount; }, 0);
+    document.getElementById('yearTotalDisplay').innerText = Math.round(manualSum + m.netNow).toLocaleString('ru-RU') + ' ₽';
+}
+
+function exportToCSV() {
+    var m = calculateMetrics();
+    var csv = '\uFEFFОТЧЕТ ПО ВАХТЕ\nДата заезда;' + state.startDate + '\nДата отъезда;' + state.endDate + '\nДлительность смены (часов);' + state.shiftHours + '\nВсего рабочих часов;' + m.totalWorkHours + '\nДневных смен;' + m.dayShifts + '\nНочных смен;' + m.nightShifts + '\nВыходных;' + m.offShifts + '\nСредняя ставка в час (на руки);' + m.avgHourNet.toFixed(2).replace('.', ',') + '\nИтого за вахту (на руки);' + m.netTotal.toFixed(2).replace('.', ',') + '\nЗаработано на сегодня;' + m.netNow.toFixed(2).replace('.', ',') + '\n\nТАБЕЛЬ ПО ДНЯМ\nДата;День недели;Смена;Часов;На руки (руб.)\n';
+    m.shiftRows.forEach(function(r) {
+        var tn = r.type === 'night' ? 'Ночная' : r.type === 'off' ? 'Выходной' : 'Дневная';
+        var dn = r.grossPay * (1 - state.taxPercent / 100);
+        csv += r.date + ';' + r.dow + ';' + tn + ';' + r.hours + ';' + dn.toFixed(2).replace('.', ',') + '\n';
+    });
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Vahta_' + state.startDate + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+}
+
+function switchTab(tabName) {
+    document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.remove('active'); });
+    document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.getElementById('nav-' + tabName).classList.add('active');
+}
+
+function openYearModal() { renderYearHistory(); document.getElementById('yearModal').style.display = 'block'; }
+function closeYearModal() { document.getElementById('yearModal').style.display = 'none'; }
+function renderYearHistory() {
+    var list = document.getElementById('yearHistoryList');
+    list.innerHTML = '';
+    state.yearRecords.forEach(function(rec) {
+        var div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = '<span>' + rec.title + '</span><strong>' + rec.amount.toLocaleString('ru-RU') + ' ₽ <span style="color:#ef4444;cursor:pointer;margin-left:8px;" onclick="deleteRecord(' + rec.id + ')">✕</span></strong>';
+        list.appendChild(div);
+    });
+}
+function addYearRecord() {
+    var title = document.getElementById('newRecordTitle').value.trim() || 'Выплата';
+    var amount = parseFloat(document.getElementById('newRecordAmount').value);
+    if (!amount) return;
+    state.yearRecords.push({ id: Date.now(), title: title, amount: amount });
+    document.getElementById('newRecordTitle').value = '';
+    document.getElementById('newRecordAmount').value = '';
+    saveState(); renderYearHistory(); updateDashboard();
+}
+function deleteRecord(id) {
+    state.yearRecords = state.yearRecords.filter(function(r) { return r.id !== id; });
+    saveState(); renderYearHistory(); updateDashboard();
+}
+
+initApp();
+setInterval(updateDashboard, 1000);
+</script>
+</body>
+</html>
